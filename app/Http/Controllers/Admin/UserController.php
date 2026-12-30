@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\MemberCategory;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -15,6 +16,11 @@ use Inertia\Response;
 
 class UserController extends Controller
 {
+    /**
+     * Optional details shown on the public Members page.
+     */
+    private const MEMBER_DETAILS = ['research_area', 'website', 'member_years', 'thesis_title', 'first_position', 'current_position'];
+
     public function index(Request $request): Response
     {
         $search = trim($request->string('search'));
@@ -44,8 +50,9 @@ class UserController extends Controller
     public function edit(User $user): Response
     {
         return Inertia::render('admin/users/Form', [
-            'user' => $user->only('id', 'name', 'email', 'is_admin', 'student_id', 'education_level', 'mobile', 'member_status', 'profile_photo'),
+            'user' => $user->only('id', 'name', 'email', 'is_admin', 'student_id', 'education_level', 'mobile', 'member_status', 'member_category_id', 'profile_photo', ...self::MEMBER_DETAILS),
             'memberStatuses' => User::MEMBER_STATUSES,
+            'categories' => MemberCategory::ordered()->get(['id', 'name']),
         ]);
     }
 
@@ -57,14 +64,22 @@ class UserController extends Controller
             'student_id' => ['nullable', 'string', 'max:50', Rule::unique('users', 'student_id')->ignore($user)],
             'education_level' => ['nullable', 'string', 'max:100'],
             'mobile' => ['nullable', 'string', 'regex:'.User::MOBILE_PATTERN],
+            'member_category_id' => ['nullable', 'integer', Rule::exists('member_categories', 'id')],
+            'research_area' => ['nullable', 'string', 'max:255'],
+            'website' => ['nullable', 'url:http,https', 'max:2048'],
+            'member_years' => ['nullable', 'string', 'max:30'],
+            'thesis_title' => ['nullable', 'string', 'max:500'],
+            'first_position' => ['nullable', 'string', 'max:255'],
+            'current_position' => ['nullable', 'string', 'max:255'],
             'member_status' => ['sometimes', Rule::in(array_keys(User::MEMBER_STATUSES))],
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ], [], [
             'student_id' => 'student ID',
             'education_level' => 'education level',
+            'member_category_id' => 'category',
         ]);
 
-        $user->fill(Arr::only($validated, ['name', 'email', 'student_id', 'education_level', 'mobile']));
+        $user->fill(Arr::only($validated, ['name', 'email', 'student_id', 'education_level', 'mobile', 'member_category_id', ...self::MEMBER_DETAILS]));
 
         if ($validated['password'] ?? null) {
             $user->password = $validated['password'];
@@ -80,13 +95,18 @@ class UserController extends Controller
         return to_route('admin.users.index')->with('status', 'User updated.');
     }
 
+    /**
+     * Approve a student. The admin vouches for them, so an unverified email counts as verified.
+     */
     public function approve(User $user): RedirectResponse
     {
-        if (! $user->hasVerifiedEmail()) {
-            return back()->with('status', "{$user->name} has not verified their email yet.");
-        }
-
-        $user->forceFill(['approved_at' => now(), 'rejected_at' => null])->save();
+        $user->forceFill([
+            'approved_at' => now(),
+            'rejected_at' => null,
+            'email_verified_at' => $user->email_verified_at ?? now(),
+            'email_verification_code' => null,
+            'email_verification_expires_at' => null,
+        ])->save();
 
         return back()->with('status', "{$user->name} can now see the documents.");
     }

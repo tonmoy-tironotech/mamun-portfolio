@@ -31,6 +31,6 @@ class DatabaseSeeder extends Seeder
             $this->command->warn("Admin created: {$user->email} / {$password}");
         }
 
-        $this->call([ProjectSeeder::class, DocumentSeeder::class, PublicationSeeder::class]);
+        $this->call([ExperienceSeeder::class, HobbySeeder::class, ProjectSeeder::class, DocumentSeeder::class, PublicationSeeder::class]);
     }
 }

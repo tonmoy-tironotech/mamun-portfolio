@@ -206,4 +206,51 @@ class StudentDetailsTest extends TestCase
                 ->where('users.data.0.member_status', 'old')
                 ->missing('users.data.0.mobile'));
     }
+
+    public function test_student_can_edit_their_details_but_not_what_the_admin_decides(): void
+    {
+        $student = User::factory()->create(['student_id' => 'S-7']);
+
+        $this->actingAs($student)->put('/student-corner/profile/details', [
+            'education_level' => 'M.Sc',
+            'mobile' => '01712345678',
+            'research_area' => 'Speech Processing',
+            'website' => 'https://example.com/me',
+            'student_id' => 'S-8',
+            'member_status' => 'faculty',
+            'thesis_title' => 'Only alumni have one',
+        ])->assertSessionHasNoErrors();
+
+        $student->refresh();
+        $this->assertSame('M.Sc', $student->education_level);
+        $this->assertSame('Speech Processing', $student->research_area);
+        $this->assertSame('https://example.com/me', $student->website);
+        $this->assertSame('S-7', $student->student_id);
+        $this->assertSame('current', $student->member_status);
+        $this->assertNull($student->thesis_title);
+    }
+
+    public function test_alumni_can_edit_their_career_details(): void
+    {
+        $alumnus = User::factory()->old()->create();
+
+        $this->actingAs($alumnus)->put('/student-corner/profile/details', [
+            'education_level' => 'PhD',
+            'mobile' => '01712345678',
+            'thesis_title' => 'Speech in noise',
+            'current_position' => 'Researcher',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('Speech in noise', $alumnus->refresh()->thesis_title);
+        $this->assertSame('Researcher', $alumnus->current_position);
+    }
+
+    public function test_student_details_are_validated_and_need_a_login(): void
+    {
+        $this->put('/student-corner/profile/details', [])->assertRedirect('/login');
+
+        $this->actingAs(User::factory()->create())
+            ->put('/student-corner/profile/details', ['mobile' => 'abc', 'website' => 'javascript:alert(1)', 'member_category_id' => 9999])
+            ->assertSessionHasErrors(['education_level', 'mobile', 'website', 'member_category_id']);
+    }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MemberCategory;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,6 +16,57 @@ class ProfileController extends Controller
     public function edit(): Response
     {
         return Inertia::render('admin/Profile');
+    }
+
+    public function editStudent(Request $request): Response
+    {
+        return Inertia::render('StudentProfile', [
+            'details' => $request->user()->only(
+                'student_id',
+                'member_status',
+                'education_level',
+                'mobile',
+                'member_category_id',
+                'research_area',
+                'website',
+                'member_years',
+                'thesis_title',
+                'first_position',
+                'current_position',
+            ),
+            'categories' => MemberCategory::ordered()->get(['id', 'name']),
+        ]);
+    }
+
+    /**
+     * The details a student may change themselves. The student ID and member
+     * status stay with the admin, who approved the account based on them.
+     */
+    public function updateDetails(Request $request): RedirectResponse
+    {
+        $rules = [
+            'education_level' => ['required', 'string', 'max:100'],
+            'mobile' => ['required', 'string', 'regex:'.User::MOBILE_PATTERN],
+            'member_category_id' => ['nullable', 'integer', Rule::exists('member_categories', 'id')],
+            'research_area' => ['nullable', 'string', 'max:255'],
+            'website' => ['nullable', 'url:http,https', 'max:2048'],
+        ];
+
+        if ($request->user()->member_status === 'old') {
+            $rules += [
+                'member_years' => ['nullable', 'string', 'max:30'],
+                'thesis_title' => ['nullable', 'string', 'max:500'],
+                'first_position' => ['nullable', 'string', 'max:255'],
+                'current_position' => ['nullable', 'string', 'max:255'],
+            ];
+        }
+
+        $request->user()->update($request->validate($rules, [], [
+            'education_level' => 'education level',
+            'member_category_id' => 'category',
+        ]));
+
+        return back()->with('status', 'Details updated.');
     }
 
     public function update(Request $request): RedirectResponse

@@ -10,13 +10,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'password', 'student_id', 'education_level', 'mobile'])]
+#[Fillable(['name', 'email', 'password', 'student_id', 'education_level', 'mobile', 'member_category_id', 'research_area', 'website', 'member_years', 'thesis_title', 'first_position', 'current_position'])]
 #[Hidden(['password', 'remember_token', 'email_verification_code'])]
 class User extends Authenticatable
 {
@@ -24,11 +25,11 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
-     * Whether a student is at the lab now or has left. Shown as tabs on the Members page.
+     * Which section of the public Members page a person is listed in.
      *
      * @var array<string, string>
      */
-    public const MEMBER_STATUSES = ['current' => 'Current Students', 'old' => 'Old Students'];
+    public const MEMBER_STATUSES = ['current' => 'Current member', 'old' => 'Alumni', 'faculty' => 'Faculty'];
 
     /**
      * Digits with optional spaces or dashes, and an optional leading +.
@@ -44,6 +45,16 @@ class User extends Authenticatable
     public function isApproved(): bool
     {
         return $this->is_admin || $this->approved_at !== null;
+    }
+
+    /**
+     * The alumni heading this person is listed under.
+     *
+     * @return BelongsTo<MemberCategory, $this>
+     */
+    public function memberCategory(): BelongsTo
+    {
+        return $this->belongsTo(MemberCategory::class);
     }
 
     public function hasVerifiedEmail(): bool

@@ -427,6 +427,53 @@ td .btn-secondary {
     margin-left: 8px;
 }
 
+.approval-toggle {
+    display: inline-flex;
+    margin-right: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    vertical-align: middle;
+}
+
+.approval-toggle button {
+    padding: 9px 14px;
+    background: var(--surface);
+    border: 0;
+    color: var(--muted);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.approval-toggle button + button {
+    border-left: 1px solid var(--border);
+}
+
+.approval-toggle button:hover:not(:disabled) {
+    background: var(--bg);
+    color: var(--text);
+}
+
+.approval-toggle button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.approval-toggle button:disabled {
+    cursor: default;
+}
+
+.approval-toggle .approval-approve[aria-pressed='true'] {
+    background: var(--success-text);
+    color: #fff;
+}
+
+.approval-toggle .approval-reject[aria-pressed='true'] {
+    background: var(--danger);
+    color: #fff;
+}
+
 .empty {
     padding: 32px 16px;
     color: var(--muted);

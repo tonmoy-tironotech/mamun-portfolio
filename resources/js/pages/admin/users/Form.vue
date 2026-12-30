@@ -6,6 +6,7 @@ import { url } from '../../../url';
 const props = defineProps({
     user: { type: Object, required: true },
     memberStatuses: { type: Object, required: true },
+    categories: { type: Array, required: true },
 });
 
 const form = useForm({
@@ -15,6 +16,13 @@ const form = useForm({
     education_level: props.user.education_level ?? '',
     mobile: props.user.mobile ?? '',
     member_status: props.user.member_status,
+    member_category_id: props.user.member_category_id,
+    research_area: props.user.research_area ?? '',
+    website: props.user.website ?? '',
+    member_years: props.user.member_years ?? '',
+    thesis_title: props.user.thesis_title ?? '',
+    first_position: props.user.first_position ?? '',
+    current_position: props.user.current_position ?? '',
     password: '',
     password_confirmation: '',
 });
@@ -64,8 +72,42 @@ const submit = () => form.put(url(`/admin/users/${props.user.id}`), {
                 <select id="member_status" v-model="form.member_status">
                     <option v-for="(label, key) in memberStatuses" :key="key" :value="key">{{ label }}</option>
                 </select>
-                <p class="field-hint">Old students move to the Old Students tab on the public Members page.</p>
+                <p class="field-hint">Chooses the section of the public Members page: Faculty, Members or Alumni.</p>
                 <p v-if="form.errors.member_status" class="field-error">{{ form.errors.member_status }}</p>
+
+                <label for="member_category_id">Category</label>
+                <select id="member_category_id" v-model="form.member_category_id">
+                    <option :value="null">No category</option>
+                    <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+                </select>
+                <p class="field-hint">The heading this person gets under Alumni.</p>
+                <p v-if="form.errors.member_category_id" class="field-error">{{ form.errors.member_category_id }}</p>
+
+                <label for="research_area">Research area</label>
+                <input id="research_area" v-model="form.research_area" type="text" maxlength="255" placeholder="e.g. Speech Processing" />
+                <p v-if="form.errors.research_area" class="field-error">{{ form.errors.research_area }}</p>
+
+                <label for="website">Website or profile link</label>
+                <input id="website" v-model="form.website" type="url" placeholder="https://" />
+                <p v-if="form.errors.website" class="field-error">{{ form.errors.website }}</p>
+
+                <template v-if="form.member_status === 'old'">
+                    <label for="member_years">Years at the lab</label>
+                    <input id="member_years" v-model="form.member_years" type="text" maxlength="30" placeholder="e.g. 2022-2026" />
+                    <p v-if="form.errors.member_years" class="field-error">{{ form.errors.member_years }}</p>
+
+                    <label for="thesis_title">Thesis title</label>
+                    <input id="thesis_title" v-model="form.thesis_title" type="text" maxlength="500" />
+                    <p v-if="form.errors.thesis_title" class="field-error">{{ form.errors.thesis_title }}</p>
+
+                    <label for="first_position">First position after graduation</label>
+                    <input id="first_position" v-model="form.first_position" type="text" maxlength="255" />
+                    <p v-if="form.errors.first_position" class="field-error">{{ form.errors.first_position }}</p>
+
+                    <label for="current_position">Current position</label>
+                    <input id="current_position" v-model="form.current_position" type="text" maxlength="255" />
+                    <p v-if="form.errors.current_position" class="field-error">{{ form.errors.current_position }}</p>
+                </template>
             </template>
 
             <label for="password">New password</label>

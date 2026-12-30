@@ -23,3 +23,29 @@ export async function squarePhoto(file, size = 600, quality = 0.85) {
 
     return new File([blob], 'profile.jpg', { type: 'image/jpeg' });
 }
+
+// Shrinks a wide photo without cropping it, so a group photo from a camera
+// stays under the server's upload limit.
+export async function shrinkPhoto(file, maxSide = 1600, quality = 0.85) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(maxSide / Math.max(bitmap.width, bitmap.height), 1);
+    const canvas = document.createElement('canvas');
+
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+
+    const context = canvas.getContext('2d');
+
+    context.fillStyle = '#FFFFFF';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+
+    if (!blob) {
+        throw new Error('The image could not be processed.');
+    }
+
+    return new File([blob], 'team.jpg', { type: 'image/jpeg' });
+}

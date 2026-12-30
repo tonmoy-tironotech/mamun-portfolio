@@ -3,7 +3,9 @@ import { Link, useForm } from '@inertiajs/vue3';
 import AuthPanel from '../../components/AuthPanel.vue';
 import { url } from '../../url';
 
-const form = useForm({ name: '', email: '', student_id: '', education_level: '', mobile: '', password: '', password_confirmation: '' });
+defineProps({ categories: { type: Array, required: true } });
+
+const form = useForm({ name: '', email: '', student_id: '', member_category_id: null, education_level: '', mobile: '', password: '', password_confirmation: '' });
 
 const submit = () => form.post(url('/register'), { onFinish: () => form.reset('password', 'password_confirmation') });
 </script>
@@ -22,6 +24,15 @@ const submit = () => form.post(url('/register'), { onFinish: () => form.reset('p
             <label for="student_id">Student ID</label>
             <input id="student_id" v-model="form.student_id" type="text" maxlength="50" autocomplete="off" required />
             <p v-if="form.errors.student_id" class="field-error">{{ form.errors.student_id }}</p>
+
+            <template v-if="categories.length">
+                <label for="member_category_id">Category</label>
+                <select id="member_category_id" v-model="form.member_category_id" required>
+                    <option :value="null" disabled>Choose one</option>
+                    <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.name }}</option>
+                </select>
+                <p v-if="form.errors.member_category_id" class="field-error">{{ form.errors.member_category_id }}</p>
+            </template>
 
             <label for="education_level">Education level</label>
             <input id="education_level" v-model="form.education_level" type="text" maxlength="100" placeholder="e.g. B.Sc 3rd year, M.Sc, PhD" required />

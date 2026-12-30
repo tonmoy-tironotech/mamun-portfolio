@@ -234,19 +234,34 @@ class EmailVerificationTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_admin_cannot_approve_an_unverified_student(): void
+    public function test_approving_an_unverified_student_also_verifies_them(): void
     {
         $student = $this->unverifiedStudent();
 
-        $this->actingAs(User::factory()->create(['is_admin' => true]));
+        $this->actingAs(User::factory()->create(['is_admin' => true]))
+            ->post("/admin/users/{$student->id}/approve")
+            ->assertSessionHas('status');
 
-        $this->post("/admin/users/{$student->id}/approve")->assertSessionHas('status');
-        $this->assertNull($student->fresh()->approved_at);
+        $student->refresh();
+        $this->assertTrue($student->isApproved());
+        $this->assertTrue($student->hasVerifiedEmail());
 
-        $this->get('/admin/users')->assertInertia(fn (Assert $page) => $page
-            ->where('pendingUsers', 0)
-            ->where('users.data.1.id', $student->id)
-            ->where('users.data.1.is_unverified', true)
-            ->where('users.data.1.is_pending', false));
+        $this->actingAs($student)
+            ->get('/student-corner')
+            ->assertInertia(fn (Assert $page) => $page->has('documents.data'));
+    }
+
+    public function test_rejected_unverified_student_stays_locked_out_after_verifying(): void
+    {
+        $student = $this->unverifiedStudent();
+
+        $this->actingAs(User::factory()->create(['is_admin' => true]))
+            ->post("/admin/users/{$student->id}/reject");
+
+        $student->refresh()->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($student)
+            ->get('/student-corner')
+            ->assertInertia(fn (Assert $page) => $page->where('documents', null)->where('isRejected', true));
     }
 }

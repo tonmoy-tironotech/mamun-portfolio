@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\MemberCategory;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -65,7 +67,9 @@ class AuthController extends Controller
 
     public function showRegister(): Response
     {
-        return Inertia::render('auth/Register');
+        return Inertia::render('auth/Register', [
+            'categories' => MemberCategory::ordered()->get(['id', 'name']),
+        ]);
     }
 
     public function register(Request $request): RedirectResponse
@@ -75,11 +79,13 @@ class AuthController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users'],
             'student_id' => ['required', 'string', 'max:50', 'unique:users,student_id'],
             'education_level' => ['required', 'string', 'max:100'],
+            'member_category_id' => ['nullable', 'integer', Rule::exists('member_categories', 'id')],
             'mobile' => ['required', 'string', 'regex:'.User::MOBILE_PATTERN],
             'password' => ['required', 'confirmed', Password::defaults()],
         ], [], [
             'student_id' => 'student ID',
             'education_level' => 'education level',
+            'member_category_id' => 'category',
         ]));
 
         Auth::login($user);

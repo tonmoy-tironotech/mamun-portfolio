@@ -12,9 +12,13 @@ const page = usePage();
             <div class="admin-brand">Admin Panel</div>
             <nav class="admin-nav">
                 <Link :href="$url('/admin')" :class="{ active: page.component === 'admin/Dashboard' }">Dashboard</Link>
+                <Link :href="$url('/admin/experiences')" :class="{ active: page.component.startsWith('admin/experiences') }">Experience</Link>
                 <Link :href="$url('/admin/projects')" :class="{ active: page.component.startsWith('admin/projects') }">Projects</Link>
                 <Link :href="$url('/admin/documents')" :class="{ active: page.component.startsWith('admin/documents') }">Documents</Link>
                 <Link :href="$url('/admin/publications')" :class="{ active: page.component.startsWith('admin/publications') }">Publications</Link>
+                <Link :href="$url('/admin/member-categories')" :class="{ active: page.component.startsWith('admin/member-categories') }">Categories</Link>
+                <Link :href="$url('/admin/team-photos')" :class="{ active: page.component.startsWith('admin/team-photos') }">Team photos</Link>
+                <Link :href="$url('/admin/hobbies')" :class="{ active: page.component.startsWith('admin/hobbies') }">Hobbies</Link>
                 <Link :href="$url('/admin/messages')" :class="{ active: page.component.startsWith('admin/messages') }">
                     Messages
                     <span v-if="page.props.unreadMessages" class="nav-count">{{ page.props.unreadMessages }}</span>
